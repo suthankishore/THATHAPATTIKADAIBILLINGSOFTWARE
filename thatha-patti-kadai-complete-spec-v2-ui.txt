@@ -1,0 +1,1790 @@
+THATHA PATTI KADAI — COMPLETE PROJECT SPECIFICATION
+===========================================================
+
+PURPOSE
+-------
+Build a production-ready web-based POS and billing system for a small counter-based
+food shop named "Thatha Patti Kadai".
+
+This is a real client-use application, not a college/demo-only project.
+
+IMPORTANT BUILD INSTRUCTION
+---------------------------
+Use this document as the single source of truth for the V1 product requirements.
+
+Build the application completely according to this specification.
+
+Do not invent unnecessary features.
+Do not remove required features.
+Keep V1 simple, fast and reliable.
+
+===========================================================
+1. PRODUCT OVERVIEW
+===========================================================
+
+Application type:
+- Web-based POS / Billing application
+- Counter billing for a small parotta/food shop
+
+Users:
+- One Admin account in V1
+
+Devices:
+- Desktop
+- Laptop
+- Tablet
+- Mobile
+
+No table management.
+No online ordering.
+
+The main goal is very fast counter billing with reliable historical records.
+
+===========================================================
+2. TECH STACK
+===========================================================
+
+Frontend:
+- React
+- Vite
+- JavaScript
+- Tailwind CSS
+
+Backend:
+- Python
+- Flask
+- Flask-SQLAlchemy
+- Flask-Migrate
+- Flask-CORS
+- Werkzeug security utilities
+- PostgreSQL driver
+
+Database:
+- PostgreSQL
+
+Architecture:
+
+React Frontend
+      |
+      | REST API
+      v
+Flask Backend
+      |
+      | SQLAlchemy
+      v
+PostgreSQL
+
+Deployment target:
+- Frontend: Vercel
+- Backend: Render
+- Database: Cloud PostgreSQL / Render PostgreSQL
+
+The frontend must NEVER connect directly to PostgreSQL.
+
+===========================================================
+3. AUTHENTICATION
+===========================================================
+
+V1 has only one Admin account.
+
+Login:
+- Username/email
+- Password
+
+Security:
+- Passwords must be securely hashed.
+- Never store plaintext passwords.
+- Protected backend routes.
+- Secure authentication/session mechanism.
+- HTTPS in production.
+- Rate limiting/brute-force protection should be considered.
+- Secrets must come from environment variables.
+- .env must never be committed to Git.
+
+After successful login:
+- Open POS/Billing screen directly.
+
+Admin can access:
+- POS / Billing
+- Dashboard
+- Billing History
+- Products
+- Reports
+- Settings
+- Logout
+
+Future roles such as Cashier/Manager are OUT OF V1.
+
+===========================================================
+4. MENU / PRODUCTS
+===========================================================
+
+Categories:
+
+1. Main Dish
+2. Chicken
+3. Beef
+4. Egg
+
+MAIN DISH:
+- Parotta — ₹7
+- Chapathi — ₹5
+- Kal Dosa — ₹10
+- Nice Dosa — ₹30
+- Egg Kothu Parotta — ₹80
+- Chicken Kothu Parotta — ₹100
+
+CHICKEN:
+- Chicken Fry — ₹50
+- Chicken Chops — ₹50
+- Chicken Oil Chops — ₹60
+- Kothu Kozhi — ₹60
+
+BEEF:
+- Beef Curry — ₹70
+- Beef Roast — ₹80
+
+EGG:
+- Omelette — ₹15
+- Egg Varuval — ₹30
+- Half Boil Set — ₹20
+
+Product management:
+- Add product
+- Edit product
+- Change price
+- Change category
+- Enable/disable product
+
+Do NOT hard-delete normal products.
+Use is_active = false for disabled products.
+
+Disabled products:
+- Must not appear in normal POS
+- Must remain available in historical bills
+- Can be reactivated by Admin
+
+===========================================================
+5. POS / BILLING
+===========================================================
+
+POS is the main screen after login.
+
+Categories should be easily selectable:
+- Main Dish
+- Chicken
+- Beef
+- Egg
+
+Product buttons/cards:
+- Large
+- Touch friendly
+- Fast to use
+- Clear product name
+- Clear price
+
+When a product is tapped:
+- Add it to current bill
+- Repeated taps increase quantity
+
+Cart/current bill must show:
+- Product
+- Quantity
+- Unit price
+- Line total
+
+Quantity controls:
+- +
+- -
+- Remove item
+
+Bill calculation:
+- Subtotal
+- Discount (basic V1 field; can be 0)
+- Final total
+
+Payment methods:
+- Cash
+- UPI
+
+For Cash:
+- Show amount received
+- Calculate change automatically
+
+Example:
+
+Total: ₹180
+Cash received: ₹200
+Change: ₹20
+
+For UPI:
+- Show total
+- Payment method = UPI
+
+Complete Bill:
+- Generate unique bill number
+- Save bill
+- Save bill items
+- Save payment information
+- Save date/time
+- Mark as COMPLETED
+- Show receipt/bill details
+- Clear current cart so next bill can start immediately
+
+Bill number:
+- Unique and sequential
+- Database should guarantee uniqueness
+- Display format example:
+  #000001
+  #000002
+  #000003
+
+Recommended implementation:
+- PostgreSQL sequence
+- Store numeric value in database
+- Format with leading zeros in UI
+
+===========================================================
+6. HISTORICAL PRICE PRESERVATION
+===========================================================
+
+This is mandatory.
+
+When a bill is created, bill_items must store:
+
+- product_name_snapshot
+- unit_price
+- quantity
+- line_total
+
+Example:
+
+Current Parotta price:
+₹7
+
+Old bill:
+Parotta × 5 = ₹35
+
+Later Admin changes Parotta price:
+₹8
+
+New bill:
+Parotta × 5 = ₹40
+
+Old bill must STILL show:
+Parotta × 5 = ₹35
+
+Changing products.current_price must NEVER change historical bills.
+
+===========================================================
+7. BILL CANCELLATION
+===========================================================
+
+Admin can cancel an incorrect completed bill.
+
+Do NOT permanently delete it.
+
+Set:
+- status = CANCELLED
+- cancelled_at
+- cancelled_by
+- cancellation_reason
+
+Cancelled bill remains visible in history/audit.
+
+Cancelled bills must NOT be included in normal:
+- Total Sales
+- Cash totals
+- UPI totals
+- Bill count
+- Average bill
+- Top-selling product calculations
+
+===========================================================
+8. BILLING HISTORY
+===========================================================
+
+Full billing history is required.
+
+Filters:
+- Specific date
+- Date range
+- Bill number
+- Payment method
+- Status
+
+Example:
+
+19 Sep 2026
+  #000121
+  #000122
+  #000123
+
+Clicking a bill must show:
+- Bill number
+- Date/time
+- Products
+- Quantities
+- Historical unit prices
+- Line totals
+- Subtotal
+- Discount
+- Final total
+- Payment method
+- Cash received
+- Change
+- Status
+
+===========================================================
+9. DASHBOARD
+===========================================================
+
+Dashboard is selected-date based.
+
+Date picker at top.
+
+Example:
+📅 19 Sep 2026
+
+Changing the date must update all metrics.
+
+Required metrics:
+- Total Sales
+- Bills
+- Cash
+- UPI
+- Total Orders
+- Average Bill
+- Top Selling Products
+
+Example UI:
+
+Total Sales      ₹6,450
+Bills            82
+Cash             ₹4,120
+UPI              ₹2,330
+Total Orders     82
+Average Bill     ₹78.65
+
+These are only examples.
+Actual values must come from PostgreSQL.
+
+Top-selling products:
+- Aggregate quantity from bill_items
+- Include only COMPLETED bills for selected date
+
+Future date/range reporting may include:
+- Today
+- Yesterday
+- Custom date range
+- Weekly
+- Monthly
+
+===========================================================
+10. REPORTS
+===========================================================
+
+Reports should use real database data.
+
+Support:
+- Daily sales
+- Date range sales
+- Cash sales
+- UPI sales
+- Bill count
+- Average bill
+- Top-selling products
+- Cancelled bills
+
+Do not count cancelled bills as normal completed sales.
+
+===========================================================
+11. SETTINGS
+===========================================================
+
+Admin settings should include:
+
+- Shop name
+- Logo
+- Address
+- Phone
+- Bill prefix/format
+- Basic billing settings
+- Shop branding
+
+Default shop name:
+Thatha Patti Kadai
+
+===========================================================
+12. DATABASE DESIGN
+===========================================================
+
+Use PostgreSQL.
+
+Tables:
+
+1. admins
+2. categories
+3. products
+4. bills
+5. bill_items
+
+-----------------------------------
+admins
+-----------------------------------
+
+id
+username
+password_hash
+is_active
+last_login_at
+created_at
+updated_at
+
+-----------------------------------
+categories
+-----------------------------------
+
+id
+name
+display_order
+is_active
+created_at
+updated_at
+
+-----------------------------------
+products
+-----------------------------------
+
+id
+category_id
+name
+current_price
+display_order
+is_active
+created_at
+updated_at
+
+-----------------------------------
+bills
+-----------------------------------
+
+id
+bill_number
+bill_date
+completed_at
+subtotal
+discount
+total
+payment_method
+cash_received
+change_amount
+status
+created_by
+cancelled_at
+cancelled_by
+cancellation_reason
+created_at
+updated_at
+
+-----------------------------------
+bill_items
+-----------------------------------
+
+id
+bill_id
+product_id
+product_name_snapshot
+quantity
+unit_price
+line_total
+created_at
+
+Money:
+- Use NUMERIC(10,2)
+- Never use FLOAT for money
+
+Timezone:
+- Asia/Kolkata
+
+Foreign keys must be enforced.
+
+Recommended indexes:
+- admins.username
+- categories.display_order
+- products.category_id
+- products.is_active
+- products.display_order
+- bills.bill_number
+- bills.bill_date
+- bills.status
+- bills.completed_at
+- bills.payment_method
+- bill_items.bill_id
+- bill_items.product_id
+
+===========================================================
+13. DATABASE RELATIONSHIPS
+===========================================================
+
+Category 1:N Products
+
+Product 1:N Bill Items
+
+Bill 1:N Bill Items
+
+Admin 1:N Bills
+
+Architecture:
+
+admins
+   |
+   v
+bills
+   |
+   v
+bill_items
+   |
+   v
+products
+   |
+   v
+categories
+
+===========================================================
+14. BILL TRANSACTION
+===========================================================
+
+Completing a bill must be atomic.
+
+Flow:
+
+1. Validate cart
+2. Validate active products/prices
+3. Generate unique bill number
+4. Create bill
+5. Create bill items
+6. Save payment data
+7. Commit transaction
+8. Return receipt data
+
+If any step fails:
+- Roll back the transaction
+
+Never leave a partially created bill.
+
+===========================================================
+15. UI / UX
+===========================================================
+
+Design direction:
+- Professional POS
+- Clean
+- Modern
+- Fast
+- Practical
+- Touch friendly
+
+DESKTOP:
+
+Sidebar:
+- POS
+- Dashboard
+- Billing History
+- Products
+- Reports
+- Settings
+- Logout
+
+Main area:
+- Category tabs
+- Product grid
+- Current bill/cart
+
+MOBILE/TABLET:
+
+- Responsive
+- Touch-friendly
+- Hamburger/admin menu if required
+- Horizontal category tabs
+- Product grid
+- Current bill accessible easily
+- No horizontal overflow
+
+Do not make the mobile UI a tiny desktop layout.
+Create a proper responsive POS experience.
+
+
+===========================================================
+15A. DETAILED UI/UX SPECIFICATION — MANDATORY
+===========================================================
+
+The UI/UX is a core part of the product. Do not build only functional forms
+with placeholder styling. The complete visual interface described below must
+be implemented.
+
+DESIGN GOAL
+-----------
+Create a professional small-shop POS interface that feels:
+- Fast
+- Clean
+- Modern
+- Simple
+- Trustworthy
+- Easy for a counter operator to learn
+- Comfortable for touch usage
+- Comfortable for mouse/keyboard usage
+
+The UI should look like a real POS product, not a college project.
+
+Avoid unnecessary glassmorphism, excessive gradients, huge illustrations,
+and distracting animation.
+
+-----------------------------------------------------------
+15A.1 GLOBAL APP SHELL
+-----------------------------------------------------------
+
+DESKTOP:
+- Persistent left sidebar.
+- Main content area.
+- POS additionally has a product/menu area and a current-bill/cart panel.
+
+Sidebar:
+- Shop logo/icon
+- Thatha Patti Kadai
+- POS / Billing
+- Dashboard
+- Billing History
+- Products
+- Reports
+- Settings
+- Logout
+
+Suggested desktop proportions:
+- Sidebar: about 220–250px
+- Cart panel: about 340–420px
+- Product area: flexible
+
+MOBILE/TABLET:
+- Compact header with shop name and menu/hamburger.
+- Horizontal category tabs.
+- Touch-friendly product grid.
+- Cart accessible by drawer/bottom sheet/full-width panel as appropriate.
+- No horizontal page overflow.
+
+-----------------------------------------------------------
+15A.2 GLOBAL DESIGN SYSTEM
+-----------------------------------------------------------
+
+Use one coherent visual system across every page.
+
+- Light, clean application background.
+- White/near-white surfaces.
+- High text contrast.
+- One primary brand/accent color.
+- Neutral borders/dividers.
+- Clear success, warning and error states.
+- Consistent radius, spacing, shadows and button treatment.
+
+Do not use color as the only way to communicate status.
+
+Typography:
+- Clean readable sans-serif font.
+- Clear hierarchy for page titles, headings, product names, prices and totals.
+- Keep POS totals visually prominent.
+
+-----------------------------------------------------------
+15A.3 LOGIN SCREEN
+-----------------------------------------------------------
+
+Centered professional login screen.
+
+Elements:
+- Logo/brand
+- Thatha Patti Kadai
+- Username/email
+- Password
+- Show/hide password
+- Login button
+- Loading state
+- Clear generic invalid-login message
+
+Behavior:
+- Enter submits.
+- Prevent duplicate submits while loading.
+- Success redirects directly to POS.
+- Responsive on mobile.
+
+-----------------------------------------------------------
+15A.4 POS / BILLING SCREEN — PRIMARY SCREEN
+-----------------------------------------------------------
+
+This is the most important screen.
+
+HEADER:
+- Page/shop title
+- Admin/menu control
+- Optional compact date/time
+
+CATEGORY TABS:
+- Main Dish
+- Chicken
+- Beef
+- Egg
+
+Category buttons:
+- Large
+- Touch-friendly
+- Clear active state
+- Fast switching
+- No page reload
+
+PRODUCT GRID:
+Every product card/button shows:
+- Product name
+- Current price
+- Large clickable/tappable area
+
+Interaction:
+- First tap/click adds quantity 1.
+- Repeated taps increase quantity.
+- Immediate visual feedback.
+- Disabled products do not appear.
+
+CURRENT BILL/CART:
+- Current Bill heading
+- Item count
+- Scrollable item list
+- Product name
+- Quantity
+- Unit price
+- Line total
+- Minus
+- Quantity display
+- Plus
+- Remove
+
+Empty cart:
+- Show a clear message such as "Add items to start billing".
+
+-----------------------------------------------------------
+15A.5 BILL SUMMARY
+-----------------------------------------------------------
+
+Show at the bottom of the cart:
+- Subtotal
+- Discount
+- Total
+
+Discount:
+- V1 basic field
+- Default ₹0
+- Validate safely
+- Never allow negative final totals
+
+Primary action:
+- Proceed to Payment / Complete Bill
+
+Disable the final action when cart is empty.
+
+-----------------------------------------------------------
+15A.6 PAYMENT UI
+-----------------------------------------------------------
+
+Use a modal, drawer or compact payment panel.
+
+Show:
+- Total
+- Cash
+- UPI
+
+CASH:
+- Amount received input
+- Live change calculation
+- Validation when amount is less than total
+
+UPI:
+- Select/confirm UPI payment
+- No cash/change fields
+
+Prevent duplicate payment submissions.
+
+-----------------------------------------------------------
+15A.7 BILL SUCCESS / RECEIPT
+-----------------------------------------------------------
+
+After a successful bill:
+
+Show:
+- Success message
+- Bill number
+- Total
+- Payment method
+- Date/time
+- Receipt preview
+
+Actions:
+- Print Receipt
+- Start New Bill
+- Close/Back to POS
+
+Start New Bill must immediately provide a clean cart.
+
+Receipt:
+- Shop name/logo
+- Address
+- Phone
+- Bill number
+- Date/time
+- Items
+- Quantity
+- Unit price
+- Line total
+- Subtotal
+- Discount
+- TOTAL
+- Payment method
+- Cash received/change when applicable
+- Footer/thank-you message
+
+Receipt should be print-friendly and suitable for later thermal printer support.
+
+-----------------------------------------------------------
+15A.8 DASHBOARD UI
+-----------------------------------------------------------
+
+Selected-date based dashboard.
+
+Top:
+- Dashboard title
+- Date picker
+- Today
+- Yesterday
+- Custom date when practical
+
+Summary cards:
+- Total Sales
+- Bills
+- Cash
+- UPI
+- Total Orders
+- Average Bill
+
+Top Selling Products:
+- Product name
+- Quantity sold
+- Optional sales amount
+- Sorted by quantity descending
+
+Cancelled bills may be shown in a separate section.
+
+Changing date must refresh all data without requiring a full page reload.
+
+Provide loading, empty and error states.
+
+-----------------------------------------------------------
+15A.9 BILLING HISTORY UI
+-----------------------------------------------------------
+
+Filters:
+- Specific date
+- Date range
+- Bill number
+- Payment method
+- Status
+
+Desktop table columns:
+- Bill No
+- Date/Time
+- Amount
+- Payment
+- Status
+- Action/View
+
+Mobile:
+- Convert rows into compact bill cards.
+- Keep bill number, time, total, payment method and status visible.
+- Tap opens details.
+
+Bill details:
+- Bill number/status
+- Date/time
+- Items
+- Historical unit price
+- Quantity
+- Line total
+- Subtotal
+- Discount
+- Total
+- Payment information
+- Cancellation information if cancelled
+
+-----------------------------------------------------------
+15A.10 CANCEL BILL UI
+-----------------------------------------------------------
+
+Use a confirmation modal, not only browser alert.
+
+Show:
+- Bill number
+- Total
+- Explanation that it remains in history as CANCELLED
+- Cancellation reason
+- Cancel
+- Keep Bill
+
+After cancellation:
+- Show success feedback.
+- Refresh history/details.
+- Update dashboard/report values.
+
+-----------------------------------------------------------
+15A.11 PRODUCTS MANAGEMENT UI
+-----------------------------------------------------------
+
+Products page:
+- Products title
+- Add Product
+- Category filter/tabs
+
+List/table:
+- Product
+- Category
+- Current Price
+- Status
+- Actions
+
+Actions:
+- Edit
+- Change price
+- Enable/disable
+
+Form:
+- Product name
+- Category
+- Price
+- Display order
+- Active status
+
+Validation:
+- Name required
+- Category required
+- Price >= 0
+
+Do not provide normal permanent product deletion.
+
+-----------------------------------------------------------
+15A.12 REPORTS UI
+-----------------------------------------------------------
+
+Support:
+- Date/date range
+- Total sales
+- Cash
+- UPI
+- Bill count
+- Average bill
+- Top products
+- Cancelled bills
+
+Use clear cards/tables.
+Charts are optional; do not add complexity without value.
+
+-----------------------------------------------------------
+15A.13 SETTINGS UI
+-----------------------------------------------------------
+
+Sections:
+
+SHOP INFORMATION:
+- Shop name
+- Address
+- Phone
+- Logo
+
+BILL SETTINGS:
+- Bill prefix
+- Bill number display format
+- Receipt footer
+
+BRANDING:
+- Basic branding controls
+
+Actions:
+- Save
+- Loading state
+- Success/error feedback
+
+Load current saved values when opening settings.
+
+-----------------------------------------------------------
+15A.14 ADMIN NAVIGATION
+-----------------------------------------------------------
+
+Navigation:
+- POS / Billing
+- Dashboard
+- Billing History
+- Products
+- Reports
+- Settings
+- Logout
+
+Desktop:
+- Sidebar
+
+Mobile:
+- Hamburger drawer or compact mobile navigation
+
+Do not duplicate unnecessary navigation controls.
+
+-----------------------------------------------------------
+15A.15 BUTTON / FORM STATES
+-----------------------------------------------------------
+
+Button hierarchy:
+PRIMARY:
+- Complete Bill
+- Proceed to Payment
+- Save
+- Add Product
+
+SECONDARY:
+- Cancel
+- Back
+- Close
+
+DESTRUCTIVE:
+- Cancel Bill
+
+Interactive controls need:
+- Default
+- Hover (where applicable)
+- Active/pressed
+- Disabled
+- Loading
+
+Asynchronous actions must prevent duplicate requests.
+
+-----------------------------------------------------------
+15A.16 FEEDBACK / TOASTS
+-----------------------------------------------------------
+
+Use clear lightweight feedback for:
+- Product saved/updated
+- Product enabled/disabled
+- Bill completed
+- Bill cancelled
+- Settings saved
+- Login failure
+- Backend/network failure
+
+Examples:
+- "Bill #000124 completed"
+- "Product updated"
+- "Unable to complete bill. Please try again."
+
+Do not expose technical stack traces to users.
+
+-----------------------------------------------------------
+15A.17 LOADING / EMPTY / ERROR STATES
+-----------------------------------------------------------
+
+Every data-driven screen must have:
+- Loading state
+- Empty state
+- Error state
+
+Examples:
+- No products available
+- No bills found for this date
+- Unable to load dashboard
+- Could not connect to server
+
+Use retry where useful.
+
+-----------------------------------------------------------
+15A.18 RESPONSIVE BEHAVIOR
+-----------------------------------------------------------
+
+Support:
+- Mobile ~320px+
+- Tablet ~768px+
+- Desktop ~1024px+
+- Large desktop ~1280px+
+
+Approximate product grid:
+- Mobile: 2 columns
+- Tablet: 3–4 columns
+- Desktop: 4+ columns depending on width
+
+DESKTOP:
+- Products and cart visible together.
+
+TABLET:
+- Product grid remains primary.
+- Cart can be side/collapsible.
+
+MOBILE:
+- Product grid remains primary.
+- Cart can be a bottom sheet/drawer/full-width panel.
+
+User must always be able to:
+- See current total
+- Open cart
+- Change quantity
+- Remove items
+- Complete payment
+
+Never create horizontal overflow.
+
+-----------------------------------------------------------
+15A.19 ACCESSIBILITY
+-----------------------------------------------------------
+
+Implement:
+- Proper form labels
+- Keyboard focus states
+- Logical tab order
+- Sufficient contrast
+- Meaningful accessible button names
+- Dialog focus handling
+- Keyboard-friendly forms
+- Do not rely only on color
+
+Touch targets should be comfortably tappable.
+
+-----------------------------------------------------------
+15A.20 POS SPEED / KEYBOARD UX
+-----------------------------------------------------------
+
+Optimize for counter speed.
+
+Where practical:
+- Enter to submit
+- Escape to close dialogs
+- Tab/arrow navigation
+- Fast category switching
+- Automatic focus on important inputs
+- Minimal unnecessary confirmation steps
+
+Correctness must remain more important than speed.
+
+-----------------------------------------------------------
+15A.21 ANIMATION
+-----------------------------------------------------------
+
+Only subtle animations:
+- Modal/drawer open/close
+- Toast appearance
+- Button feedback
+
+Avoid:
+- Long transitions
+- Parallax
+- Decorative motion
+- Anything that slows billing
+
+-----------------------------------------------------------
+15A.22 PWA UI
+-----------------------------------------------------------
+
+PWA basics:
+- App manifest
+- App icon
+- Standalone display
+- Add to Home Screen experience
+- Mobile-friendly navigation
+
+Do not claim full offline operation unless IndexedDB/local queue/sync is
+actually implemented.
+
+-----------------------------------------------------------
+15A.23 REUSABLE UI COMPONENTS
+-----------------------------------------------------------
+
+Create reusable components such as:
+
+Common:
+- Button
+- Input
+- Select
+- Modal
+- Drawer
+- Toast
+- Badge
+- LoadingSpinner
+- EmptyState
+- ErrorState
+
+Layout:
+- Sidebar
+- Header
+- MobileMenu
+
+POS:
+- CategoryTabs
+- ProductCard
+- ProductGrid
+- CartPanel
+- CartItem
+- BillSummary
+- PaymentModal
+- Receipt
+
+Dashboard:
+- DatePicker
+- SummaryCard
+- TopProductsList
+
+History:
+- BillFilters
+- BillTable
+- BillCard
+- BillDetails
+- CancelBillModal
+
+Products:
+- ProductForm
+- ProductTable/List
+
+Settings:
+- ShopSettingsForm
+- BillingSettingsForm
+
+Exact names may differ, but components must be reusable and coherent.
+
+-----------------------------------------------------------
+15A.24 UI QUALITY / FINISH CRITERIA
+-----------------------------------------------------------
+
+Before considering the UI complete, verify:
+- Login looks finished.
+- POS looks like a real POS product.
+- Desktop/tablet/mobile layouts are intentionally designed.
+- Four categories work.
+- Product cards are touch-friendly.
+- Cart editing is simple.
+- Total is always clear.
+- Cash/change is clear.
+- UPI flow is clear.
+- Receipt looks professional.
+- Dashboard is easy to scan.
+- Date selection updates data.
+- History filtering is usable.
+- Bill details are readable.
+- Cancellation uses confirmation.
+- Products management is usable.
+- Settings are usable.
+- Loading/empty/error states exist.
+- Navigation is consistent.
+- No horizontal overflow.
+- PWA appearance is app-like.
+
+All pages must share one visual language for typography, spacing, surfaces,
+buttons, badges, dialogs and feedback.
+
+===========================================================
+END OF DETAILED UI/UX SPECIFICATION
+===========================================================
+
+===========================================================
+16. RECEIPT
+===========================================================
+
+After completing a bill, show a receipt-style view.
+
+Receipt includes:
+- Shop name
+- Bill number
+- Date/time
+- Items
+- Quantity
+- Unit price
+- Line total
+- Subtotal
+- Discount
+- Total
+- Payment method
+- Cash received/change when applicable
+
+Printing support should be designed so thermal printer support can be added easily.
+
+===========================================================
+17. PWA
+===========================================================
+
+Application should support PWA basics:
+
+- Web app manifest
+- App icon
+- Standalone app mode
+- Add to Home Screen
+- Responsive mobile experience
+
+IMPORTANT:
+PWA does NOT automatically mean full offline database support.
+
+V1 should remain online-first unless true offline billing is explicitly implemented.
+
+Future offline mode may use:
+- IndexedDB
+- Local queue
+- Sync
+- Conflict handling
+
+Do not pretend the app is fully offline unless it actually is.
+
+===========================================================
+18. SECURITY
+===========================================================
+
+Mandatory practices:
+
+- Secure password hashing
+- Protected API routes
+- Authentication middleware
+- Environment variables for secrets
+- .env in .gitignore
+- HTTPS in production
+- Input validation
+- SQL injection protection through SQLAlchemy/parameterized queries
+- CORS configured correctly
+- Rate limiting for login/API where appropriate
+- Never expose database credentials to frontend
+- Never expose SECRET_KEY to frontend
+- Never store plaintext passwords
+
+===========================================================
+19. ERROR HANDLING
+===========================================================
+
+Provide proper user-friendly error states.
+
+Examples:
+- Login failed
+- Product unavailable
+- Bill creation failed
+- Database unavailable
+- Network error
+- Invalid payment amount
+- Invalid quantity
+
+Never show raw backend stack traces to normal users.
+
+Log technical errors on the backend.
+
+===========================================================
+20. API STRUCTURE
+===========================================================
+
+Suggested REST endpoints:
+
+AUTH:
+POST   /api/auth/login
+POST   /api/auth/logout
+GET    /api/auth/me
+
+PRODUCTS:
+GET    /api/products
+POST   /api/products
+PUT    /api/products/<id>
+PATCH  /api/products/<id>/status
+
+CATEGORIES:
+GET    /api/categories
+POST   /api/categories
+PUT    /api/categories/<id>
+
+BILLS:
+POST   /api/bills
+GET    /api/bills
+GET    /api/bills/<id>
+POST   /api/bills/<id>/cancel
+
+DASHBOARD:
+GET    /api/dashboard?date=YYYY-MM-DD
+
+REPORTS:
+GET    /api/reports/sales
+GET    /api/reports/top-products
+
+SETTINGS:
+GET    /api/settings
+PUT    /api/settings
+
+HEALTH:
+GET    /api/health
+
+These endpoints can be adjusted if a better secure REST structure is required,
+but all required functionality must remain available.
+
+===========================================================
+21. FRONTEND STRUCTURE
+===========================================================
+
+Use a clean component-based React architecture.
+
+Suggested areas:
+
+src/
+  assets/
+  components/
+    common/
+    layout/
+    pos/
+    dashboard/
+    billing/
+  pages/
+    Login.jsx
+    POS.jsx
+    Dashboard.jsx
+    BillingHistory.jsx
+    Products.jsx
+    Reports.jsx
+    Settings.jsx
+  services/
+    api.js
+  context/
+    AuthContext.jsx
+    CartContext.jsx
+  hooks/
+  utils/
+  App.jsx
+  main.jsx
+  index.css
+
+Use reusable components instead of duplicating UI code.
+
+===========================================================
+22. BACKEND STRUCTURE
+===========================================================
+
+Suggested structure:
+
+backend/
+  app/
+    __init__.py
+    config.py
+    extensions.py
+
+    models/
+      admin.py
+      category.py
+      product.py
+      bill.py
+      bill_item.py
+
+    routes/
+      auth.py
+      products.py
+      bills.py
+      dashboard.py
+      reports.py
+      settings.py
+
+    services/
+      billing_service.py
+      dashboard_service.py
+      receipt_service.py
+
+    utils/
+      auth.py
+      validators.py
+      bill_number.py
+
+  migrations/
+  tests/
+  requirements.txt
+  run.py
+  .env
+
+Use Flask application factory pattern if practical.
+
+===========================================================
+23. DEVELOPMENT
+===========================================================
+
+Local development:
+
+Frontend:
+http://localhost:5173
+
+Backend:
+http://localhost:5000
+
+PostgreSQL:
+Local PostgreSQL during development.
+
+Environment variables should include appropriate values such as:
+
+DATABASE_URL=
+SECRET_KEY=
+FRONTEND_URL=
+
+Never hard-code production credentials.
+
+===========================================================
+24. GIT
+===========================================================
+
+Use Git.
+
+.gitignore must include:
+
+.env
+.venv/
+venv/
+__pycache__/
+node_modules/
+dist/
+*.pyc
+
+Do not commit:
+- Passwords
+- Database credentials
+- API secrets
+- Production environment variables
+
+===========================================================
+25. DEPLOYMENT
+===========================================================
+
+Target deployment:
+
+Frontend:
+React/Vite → Vercel
+
+Backend:
+Flask → Render
+
+Database:
+PostgreSQL → Cloud PostgreSQL / Render PostgreSQL
+
+Production architecture:
+
+User
+ |
+ v
+Vercel React App
+ |
+ | HTTPS REST API
+ v
+Render Flask API
+ |
+ v
+Cloud PostgreSQL
+
+Configure production environment variables securely.
+
+Database should not be publicly exposed unnecessarily.
+
+Enable database backups according to hosting capabilities.
+
+===========================================================
+26. OUT OF SCOPE FOR V1
+===========================================================
+
+Do NOT add these unless specifically requested later:
+
+- Multiple staff roles
+- Inventory/stock management
+- Supplier management
+- Customer accounts
+- Credit/udhaar management
+- Split payments
+- Refund workflow
+- GST/tax engine
+- Purchase management
+- Online ordering
+- Table management
+- Delivery management
+- Loyalty system
+
+These can be added in future versions.
+
+===========================================================
+27. IMPLEMENTATION PRINCIPLES
+===========================================================
+
+1. Production-oriented code.
+2. Keep V1 simple.
+3. Do not over-engineer.
+4. Use reusable components.
+5. Keep frontend and backend separated.
+6. Validate all important backend input.
+7. Use database transactions for billing.
+8. Preserve historical billing data.
+9. Never delete historical bills.
+10. Never modify historical sale prices.
+11. Keep cancelled bills for audit.
+12. Make POS operations fast.
+13. Make mobile UI touch-friendly.
+14. Avoid unnecessary animations.
+15. Use clear loading, empty and error states.
+16. Keep secrets out of source control.
+17. Write maintainable code.
+18. Add basic automated tests for critical billing logic.
+19. Verify the application after implementation.
+20. Do not claim a feature is complete unless it is actually implemented and tested.
+
+===========================================================
+28. BUILD ORDER
+===========================================================
+
+Recommended implementation sequence:
+
+PHASE 1
+- Project setup
+- React/Vite
+- Tailwind
+- Flask
+- PostgreSQL
+- Environment configuration
+- Git
+- Health check
+
+PHASE 2
+- Database models
+- Migrations
+- Seed categories/products
+- Admin creation
+
+PHASE 3
+- Authentication
+- Protected routes
+
+PHASE 4
+- POS UI
+- Product/category loading
+- Cart
+- Quantity controls
+- Bill calculation
+
+PHASE 5
+- Bill API
+- Transaction handling
+- Bill number generation
+- Cash/UPI
+- Receipt
+
+PHASE 6
+- Billing history
+- Bill details
+- Cancellation
+
+PHASE 7
+- Dashboard
+- Date filtering
+- Sales metrics
+- Top products
+
+PHASE 8
+- Product management
+- Settings
+- Reports
+
+PHASE 9
+- Responsive/mobile polish
+- PWA
+- Error handling
+- Loading/empty states
+- Accessibility
+
+PHASE 10
+- Testing
+- Security review
+- Production configuration
+- Deployment
+- Database backup configuration
+
+===========================================================
+29. FINAL SUCCESS CRITERIA
+===========================================================
+
+The application is considered V1 complete only when:
+
+- Admin can securely log in.
+- Admin lands on POS.
+- Products load by category.
+- Products can be added quickly to a bill.
+- Quantities can be changed.
+- Totals calculate correctly.
+- Cash payment calculates change correctly.
+- UPI payment works.
+- Bills receive unique numbers.
+- Bills are saved correctly.
+- Historical prices remain unchanged.
+- Receipt is displayed.
+- New bill can immediately be started.
+- Billing history works.
+- Date filtering works.
+- Bill details work.
+- Admin can cancel a bill without deleting it.
+- Cancelled bills are excluded from normal sales calculations.
+- Dashboard metrics are based on real database data.
+- Product management works.
+- Settings work.
+- Responsive mobile/tablet/desktop UI works.
+- PWA basics work.
+- Secrets are protected.
+- Database transactions protect billing integrity.
+- Critical billing logic is tested.
+- Production deployment configuration is ready.
+
+===========================================================
+30. INSTRUCTION TO ANTIGRAVITY
+===========================================================
+
+You are building the complete "Thatha Patti Kadai" V1 application from this
+specification.
+
+Treat the entire document as the product requirements and technical blueprint.
+
+Before implementation:
+- Analyze the architecture.
+- Identify dependency conflicts or missing technical decisions.
+- Resolve implementation details without changing the business requirements.
+
+During implementation:
+- Build the frontend and backend.
+- Build the PostgreSQL schema.
+- Create migrations.
+- Seed the initial menu.
+- Implement authentication.
+- Implement POS billing.
+- Implement cash and UPI.
+- Implement receipt.
+- Implement history.
+- Implement cancellation.
+- Implement dashboard.
+- Implement products.
+- Implement reports.
+- Implement settings.
+- Implement responsive UI.
+- Implement PWA basics.
+- Add validation and error handling.
+- Add tests for critical functionality.
+
+After implementation:
+- Run the application.
+- Test the major user flows.
+- Fix errors.
+- Check responsive behavior.
+- Check database integrity.
+- Check authentication protection.
+- Check historical price preservation.
+- Check cancellation calculations.
+- Check cash/change calculation.
+- Check bill number uniqueness.
+
+Do not stop after creating only the folder structure.
+Build the complete V1 application described above.
+
+If a technical implementation detail is not explicitly specified, choose a
+standard, maintainable solution that fits the architecture and does not add
+unnecessary V1 complexity.
+
+===========================================================
+END OF SPECIFICATION
+===========================================================
