@@ -1,22 +1,29 @@
 @echo off
 echo ===================================================
-echo   Thatha Patti Kadai - Database Setup
+echo   Thatha Patti Kadai - Supabase / Django Setup
 echo ===================================================
 echo.
-if "%~1"=="" (
-    set /p PWD="Enter your PostgreSQL 'postgres' user password: "
-) else (
-    set PWD=%~1
-)
+echo Ensure pos_backend\.env has DATABASE_URL, ADMIN_USERNAME, and ADMIN_PASSWORD configured.
+echo.
+echo Running Django migrations...
+pos_backend\venv\Scripts\python.exe pos_backend\manage.py migrate
+if %ERRORLEVEL% NEQ 0 goto :error
+
+echo Creating admin user...
+pos_backend\venv\Scripts\python.exe pos_backend\manage.py create_admin
+if %ERRORLEVEL% NEQ 0 goto :error
+
+echo Seeding POS categories, products, and settings...
+pos_backend\venv\Scripts\python.exe pos_backend\manage.py seed_pos
+if %ERRORLEVEL% NEQ 0 goto :error
 
 echo.
-echo Initializing database with provided password...
-backend\venv\Scripts\python.exe backend\setup_db.py %PWD%
-if %ERRORLEVEL% EQU 0 (
-    echo.
-    echo [SUCCESS] Database setup and seeding completed!
-) else (
-    echo.
-    echo [FAILED] Could not connect to PostgreSQL. Please verify the password.
-)
+echo [SUCCESS] Database migrations and seeding completed!
+goto :end
+
+:error
+echo.
+echo [FAILED] Database setup failed. Verify pos_backend\.env and try again.
+
+:end
 pause

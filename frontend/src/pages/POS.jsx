@@ -81,9 +81,9 @@ export const POS = () => {
       title="Counter POS"
       onToggleMobileCart={() => setIsMobileCartOpen(!isMobileCartOpen)}
     >
-      <div className="flex flex-col lg:flex-row gap-5 h-[calc(100vh-5rem)]">
+      <div className="flex flex-col lg:flex-row gap-4 xl:gap-5 h-[calc(100vh-5.5rem)] md:h-[calc(100vh-7.25rem)] min-h-0">
         {/* Left / Center Menu Area */}
-        <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden">
           {/* Top Controls: Search and Categories */}
           <div className="space-y-3 mb-3 shrink-0">
             <div className="relative">
@@ -117,7 +117,7 @@ export const POS = () => {
           </div>
 
           {/* Product Grid Area */}
-          <div className="flex-1 overflow-y-auto pr-1">
+          <div className="flex-1 min-h-0 overflow-y-auto pr-1">
             {loading ? (
               <div className="h-64 flex flex-col items-center justify-center text-zinc-400 gap-2">
                 <Loader2 size={32} className="animate-spin text-brand-yellow" />
@@ -156,7 +156,7 @@ export const POS = () => {
         </div>
 
         {/* Right Sticky Cart Panel (Desktop) */}
-        <div className="hidden lg:block w-96 shrink-0 h-full">
+        <div className="hidden lg:block w-80 xl:w-96 shrink-0 h-full min-h-0">
           <CartPanel
             onProceedToPayment={() => setIsPaymentOpen(true)}
           />

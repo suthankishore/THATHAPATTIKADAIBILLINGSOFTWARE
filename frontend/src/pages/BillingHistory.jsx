@@ -18,9 +18,11 @@ import {
   formatDateTime 
 } from '../utils/formatters';
 import { api } from '../services/api';
+import { DEFAULT_SHOP_SETTINGS, ThermalReceipt } from '../components/pos/ThermalReceipt';
 
 export const BillingHistory = () => {
   const [bills, setBills] = useState([]);
+  const [shopSettings, setShopSettings] = useState(DEFAULT_SHOP_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -61,6 +63,17 @@ export const BillingHistory = () => {
   useEffect(() => {
     fetchBills();
   }, [date, paymentMethod, status]);
+
+  useEffect(() => {
+    api
+      .getSettings()
+      .then((res) => {
+        if (res?.settings) {
+          setShopSettings((prev) => ({ ...prev, ...res.settings }));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -296,7 +309,7 @@ export const BillingHistory = () => {
             </div>
 
             {/* Bill Details Body */}
-            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+            <div className="p-5 space-y-4 max-h-[70vh] overflow-y-auto bg-zinc-50">
               {selectedBill.status === 'CANCELLED' && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 space-y-1">
                   <div className="font-bold flex items-center gap-1.5 text-red-700">
@@ -308,68 +321,7 @@ export const BillingHistory = () => {
                 </div>
               )}
 
-              <div className="flex justify-between text-xs text-zinc-600 pb-2 border-b border-zinc-200">
-                <span>Date & Time:</span>
-                <span className="font-semibold text-zinc-900">{formatDateTime(selectedBill.completed_at)}</span>
-              </div>
-
-              {/* Items */}
-              <div className="space-y-2">
-                <h5 className="font-bold text-xs uppercase text-zinc-400 tracking-wider">Items Purchased</h5>
-                <div className="divide-y divide-zinc-100 border border-zinc-200 rounded-xl overflow-hidden">
-                  {selectedBill.items && selectedBill.items.map((item, idx) => (
-                    <div key={idx} className="p-2.5 flex justify-between items-center text-xs bg-zinc-50/50">
-                      <div>
-                        <span className="font-bold text-zinc-900">{item.product_name}</span>
-                        <div className="text-[11px] text-zinc-500 font-medium">
-                          {item.quantity} × {formatCurrency(item.unit_price)}
-                        </div>
-                      </div>
-                      <div className="font-bold text-zinc-950">
-                        {formatCurrency(item.line_total)}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Summary */}
-              <div className="space-y-1.5 pt-2 text-xs">
-                <div className="flex justify-between text-zinc-600">
-                  <span>Subtotal</span>
-                  <span>{formatCurrency(selectedBill.subtotal)}</span>
-                </div>
-                {selectedBill.discount > 0 && (
-                  <div className="flex justify-between text-emerald-700 font-medium">
-                    <span>Discount</span>
-                    <span>-{formatCurrency(selectedBill.discount)}</span>
-                  </div>
-                )}
-                <div className="flex justify-between text-base font-black text-zinc-950 pt-2 border-t border-zinc-200">
-                  <span>Grand Total</span>
-                  <span>{formatCurrency(selectedBill.total)}</span>
-                </div>
-              </div>
-
-              {/* Payment Details */}
-              <div className="p-3 rounded-xl bg-zinc-100 text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-zinc-600">Payment Method:</span>
-                  <span className="font-bold">{selectedBill.payment_method}</span>
-                </div>
-                {selectedBill.payment_method === 'CASH' && selectedBill.cash_received !== null && (
-                  <>
-                    <div className="flex justify-between text-zinc-600">
-                      <span>Cash Received:</span>
-                      <span>{formatCurrency(selectedBill.cash_received)}</span>
-                    </div>
-                    <div className="flex justify-between text-zinc-900 font-bold">
-                      <span>Change:</span>
-                      <span>{formatCurrency(selectedBill.change_amount)}</span>
-                    </div>
-                  </>
-                )}
-              </div>
+              <ThermalReceipt bill={selectedBill} settings={shopSettings} />
             </div>
 
             <div className="p-4 bg-zinc-50 border-t border-zinc-200 flex justify-end gap-2">

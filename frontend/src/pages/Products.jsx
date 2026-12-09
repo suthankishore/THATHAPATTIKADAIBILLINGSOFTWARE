@@ -10,7 +10,8 @@ import {
   UtensilsCrossed,
   Image as ImageIcon,
   Check,
-  Sparkles
+  Sparkles,
+  Upload
 } from 'lucide-react';
 import { AppLayout } from '../components/layout/AppLayout';
 import { formatCurrency } from '../utils/formatters';
@@ -48,8 +49,18 @@ export const Products = () => {
     display_order: '0',
   });
   const [previewError, setPreviewError] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
+  const [imageFilePreview, setImageFilePreview] = useState('');
   const [formLoading, setFormLoading] = useState(false);
   const [formError, setFormError] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (imageFilePreview) {
+        URL.revokeObjectURL(imageFilePreview);
+      }
+    };
+  }, [imageFilePreview]);
 
   const fetchData = async () => {
     setLoading(true);
@@ -81,6 +92,8 @@ export const Products = () => {
       image_url: '',
       display_order: String(products.length + 1),
     });
+    setImageFile(null);
+    setImageFilePreview('');
     setPreviewError(false);
     setFormError(null);
     setModalOpen(true);
@@ -95,9 +108,19 @@ export const Products = () => {
       image_url: prod.image_url || '',
       display_order: String(prod.display_order),
     });
+    setImageFile(null);
+    setImageFilePreview('');
     setPreviewError(false);
     setFormError(null);
     setModalOpen(true);
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageFile(file);
+    setImageFilePreview(URL.createObjectURL(file));
+    setPreviewError(false);
   };
 
   const handleFormSubmit = async (e) => {
@@ -118,13 +141,24 @@ export const Products = () => {
     setFormLoading(true);
     setFormError(null);
 
-    const payload = {
-      name: formData.name.trim(),
-      category_id: formData.category_id,
-      current_price: Number(formData.current_price),
-      image_url: formData.image_url.trim() || null,
-      display_order: Number(formData.display_order) || 0,
-    };
+    let payload;
+    if (imageFile) {
+      const fd = new FormData();
+      fd.append('name', formData.name.trim());
+      fd.append('category_id', String(formData.category_id));
+      fd.append('current_price', String(Number(formData.current_price)));
+      fd.append('display_order', String(Number(formData.display_order) || 0));
+      fd.append('image_file', imageFile);
+      payload = fd;
+    } else {
+      payload = {
+        name: formData.name.trim(),
+        category_id: formData.category_id,
+        current_price: Number(formData.current_price),
+        image_url: formData.image_url.trim() || null,
+        display_order: Number(formData.display_order) || 0,
+      };
+    }
 
     try {
       if (editingProduct) {
@@ -411,7 +445,30 @@ export const Products = () => {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider">
-                      Product Image URL
+                      Upload Photo (Cloudinary)
+                    </label>
+                    <span className="text-[11px] text-zinc-400 font-medium">
+                      JPG, PNG, WEBP
+                    </span>
+                  </div>
+                  <label className="flex items-center justify-center gap-2 w-full px-3.5 py-2.5 border-2 border-dashed border-zinc-300 hover:border-brand-yellow rounded-xl text-xs font-semibold text-zinc-700 bg-zinc-50 hover:bg-amber-50/40 cursor-pointer transition-colors">
+                    <Upload size={15} className="text-amber-600" />
+                    <span className="truncate">
+                      {imageFile ? imageFile.name : 'Choose dish image file from device...'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-zinc-700 uppercase tracking-wider">
+                      Or Product Image URL
                     </label>
                     <span className="text-[11px] text-zinc-400 font-medium">
                       CDN / Object Storage URL
@@ -421,6 +478,8 @@ export const Products = () => {
                     type="url"
                     value={formData.image_url}
                     onChange={(e) => {
+                      setImageFile(null);
+                      setImageFilePreview('');
                       setPreviewError(false);
                       setFormData({ ...formData, image_url: e.target.value });
                     }}
@@ -428,16 +487,16 @@ export const Products = () => {
                     className="w-full px-3.5 py-2 border border-zinc-300 rounded-xl text-xs sm:text-sm font-medium focus:ring-2 focus:ring-brand-yellow focus:border-brand-yellow outline-none"
                   />
                   <p className="text-[11px] text-zinc-500 mt-1">
-                    Stores directly in the database. Fully persistent across cloud deployments without disk dependency.
+                    Uploaded files are stored on Cloudinary and saved as secure URLs in PostgreSQL.
                   </p>
                 </div>
 
                 {/* Live Image Preview Card */}
                 <div className="p-3 bg-zinc-50 border border-zinc-200/90 rounded-2xl flex items-center gap-3.5">
                   <div className="w-16 h-16 rounded-xl overflow-hidden bg-zinc-200 border border-zinc-300 shrink-0 flex items-center justify-center relative shadow-inner">
-                    {formData.image_url && !previewError ? (
+                    {(imageFilePreview || (formData.image_url && !previewError)) ? (
                       <img
-                        src={formData.image_url}
+                        src={imageFilePreview || formData.image_url}
                         alt="Dish Preview"
                         className="w-full h-full object-cover"
                         onError={() => setPreviewError(true)}
@@ -455,23 +514,31 @@ export const Products = () => {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-bold text-zinc-900">
-                        {formData.image_url ? (previewError ? 'Image Failed to Load' : 'Live Image Preview') : 'Default Fallback Placeholder'}
+                        {imageFilePreview
+                          ? 'File Ready for Cloudinary Upload'
+                          : formData.image_url
+                            ? (previewError ? 'Image Failed to Load' : 'Live Image Preview')
+                            : 'Default Fallback Placeholder'}
                       </span>
-                      {formData.image_url && !previewError && (
+                      {(imageFilePreview || (formData.image_url && !previewError)) && (
                         <span className="w-4 h-4 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px]">
                           <Check size={10} className="stroke-[3]" />
                         </span>
                       )}
                     </div>
                     <p className="text-[11px] text-zinc-500 mt-0.5 line-clamp-2">
-                      {formData.image_url 
-                        ? (previewError ? 'Please check that the image link is public and starts with http(s)://' : 'Image is ready to display prominently on the POS card.')
-                        : 'If no image is provided, a clean branded food icon placeholder is displayed.'}
+                      {imageFilePreview
+                        ? 'Image will be uploaded to Cloudinary when you click Save Product.'
+                        : formData.image_url 
+                          ? (previewError ? 'Please check that the image link is public and starts with http(s)://' : 'Image is ready to display prominently on the POS card.')
+                          : 'If no image is provided, a clean branded food icon placeholder is displayed.'}
                     </p>
-                    {formData.image_url && (
+                    {(imageFilePreview || formData.image_url) && (
                       <button
                         type="button"
                         onClick={() => {
+                          setImageFile(null);
+                          setImageFilePreview('');
                           setFormData({ ...formData, image_url: '' });
                           setPreviewError(false);
                         }}
@@ -497,6 +564,8 @@ export const Products = () => {
                         key={preset.label}
                         type="button"
                         onClick={() => {
+                          setImageFile(null);
+                          setImageFilePreview('');
                           setFormData({ ...formData, image_url: preset.url });
                           setPreviewError(false);
                         }}

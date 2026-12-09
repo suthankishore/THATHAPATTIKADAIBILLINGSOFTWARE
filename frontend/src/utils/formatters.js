@@ -40,19 +40,25 @@ export const formatDateDisplay = (dateStr) => {
   return `${day} ${monthNames[mIndex] || month} ${year}`;
 };
 
-export const getTodayDateString = () => {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
+export const formatLocalDate = (dateObj) => {
+  const y = dateObj.getFullYear();
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const d = String(dateObj.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+};
+
+export const getTodayDateString = () => {
+  return formatLocalDate(new Date());
 };
 
 export const getYesterdayDateString = () => {
   const now = new Date();
   now.setDate(now.getDate() - 1);
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  return formatLocalDate(now);
+};
+
+export const getDaysAgoDateString = (days) => {
+  const now = new Date();
+  now.setDate(now.getDate() - days);
+  return formatLocalDate(now);
 };

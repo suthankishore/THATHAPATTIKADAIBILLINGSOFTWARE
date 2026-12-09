@@ -4,9 +4,7 @@ const RUNTIME_CACHE = 'tpk-pos-runtime-v3';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
-  '/manifest.webmanifest',
   '/manifest.json',
-  '/favicon.svg',
   '/logo.png',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
@@ -92,7 +90,7 @@ self.addEventListener('fetch', (event) => {
               });
             }
           })
-          .catch(() => {});
+          .catch(() => { });
         return cachedResponse;
       }
 

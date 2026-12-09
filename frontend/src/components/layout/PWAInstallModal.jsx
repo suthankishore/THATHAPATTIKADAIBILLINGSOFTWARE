@@ -2,11 +2,11 @@ import React, { useState } from 'react';
 import { X, Share2, PlusSquare, Monitor, Check, Smartphone, Download } from 'lucide-react';
 
 export const PWAInstallModal = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
-
   const isIOSDevice = /iphone|ipad|ipod/.test(navigator.userAgent.toLowerCase()) || 
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const [tab, setTab] = useState(isIOSDevice ? 'ios' : 'desktop');
+
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">

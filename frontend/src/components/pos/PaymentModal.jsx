@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Banknote, QrCode, X, CheckCircle2, AlertCircle } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { useCart } from '../../hooks/useCart';
 import { formatCurrency, formatCurrencyExact } from '../../utils/formatters';
 import { api } from '../../services/api';
+import { DEFAULT_SHOP_SETTINGS } from './ThermalReceipt';
 
 export const PaymentModal = ({ isOpen, onClose, onBillCompleted }) => {
   const { items, discount, subtotal, total, clearCart } = useCart();
@@ -10,12 +12,21 @@ export const PaymentModal = ({ isOpen, onClose, onBillCompleted }) => {
   const [cashReceived, setCashReceived] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState(null);
+  const [shopSettings, setShopSettings] = useState(DEFAULT_SHOP_SETTINGS);
 
   useEffect(() => {
     if (isOpen) {
       setCashReceived('');
       setError(null);
       setIsSubmitting(false);
+      api
+        .getSettings()
+        .then((res) => {
+          if (res?.settings) {
+            setShopSettings((prev) => ({ ...prev, ...res.settings }));
+          }
+        })
+        .catch(() => {});
     }
   }, [isOpen]);
 
@@ -25,6 +36,12 @@ export const PaymentModal = ({ isOpen, onClose, onBillCompleted }) => {
   const change = Math.max(0, numCashReceived - total);
   const remaining = Math.max(0, total - numCashReceived);
   const isCashValid = method === 'CASH' ? numCashReceived >= total : true;
+
+  const activeUpiId = shopSettings?.upi_id?.trim() || 'demo@upi';
+  const activeShopName = shopSettings?.shop_name?.trim() || 'Thatha Patti Kadai';
+  const lockedAmount = Number(total).toFixed(2);
+  const upiUri = `upi://pay?pa=${encodeURIComponent(activeUpiId)}&pn=${encodeURIComponent(activeShopName)}&am=${lockedAmount}&cu=INR`;
+  const isDemoUpi = activeUpiId === 'demo@upi';
 
   const quickDenominations = [
     { label: 'Exact', value: total },
@@ -62,12 +79,14 @@ export const PaymentModal = ({ isOpen, onClose, onBillCompleted }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-zinc-200 overflow-hidden flex flex-col">
+      <div className="bg-white rounded-3xl max-w-md w-full max-h-[92vh] shadow-2xl border border-zinc-200 overflow-hidden flex flex-col">
         {/* Header */}
-        <div className="px-6 py-4 bg-zinc-950 text-white flex items-center justify-between border-b border-zinc-800">
+        <div className="px-6 py-4 bg-zinc-950 text-white flex items-center justify-between border-b border-zinc-800 shrink-0">
           <div>
             <h3 className="font-bold text-lg text-white">Payment & Checkout</h3>
-            <p className="text-xs text-brand-yellow font-medium">தாத்தா பாட்டி கடை</p>
+            <p className="text-xs text-brand-yellow font-medium">
+              {shopSettings.shop_name || 'தாத்தா பாட்டி கடை'}
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -78,7 +97,7 @@ export const PaymentModal = ({ isOpen, onClose, onBillCompleted }) => {
           </button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-5 space-y-4 overflow-y-auto">
           {/* Total Box */}
           <div className="p-4 rounded-2xl bg-zinc-900 text-white text-center border border-zinc-800 shadow-inner">
             <p className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
@@ -176,10 +195,22 @@ export const PaymentModal = ({ isOpen, onClose, onBillCompleted }) => {
 
           {/* UPI View */}
           {method === 'UPI' && (
-            <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/90 text-center space-y-2">
-              <p className="text-xs text-zinc-500 font-medium">Customer pays via any UPI app</p>
-              <div className="inline-block px-4 py-2 bg-white rounded-xl border border-zinc-200 font-bold text-sm text-zinc-800">
-                thathapattikadai@upi
+            <div className="p-4 rounded-2xl bg-zinc-50 border border-zinc-200/90 text-center space-y-2.5">
+              <p className="text-xs text-zinc-500 font-medium">Scan & pay via any UPI app</p>
+              <div className="inline-flex flex-col items-center p-3 bg-white rounded-2xl border border-zinc-200 shadow-sm">
+                <QRCodeSVG value={upiUri} size={170} />
+              </div>
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 bg-white rounded-xl border border-zinc-200 font-bold text-xs text-zinc-800">
+                  <span>{activeUpiId}</span>
+                  <span className="text-zinc-300">•</span>
+                  <span className="text-emerald-700 font-black">₹{lockedAmount}</span>
+                </div>
+                {isDemoUpi && (
+                  <p className="text-[11px] text-amber-600 font-medium">
+                    Demo QR (Set real UPI ID in Settings)
+                  </p>
+                )}
               </div>
               <p className="text-[11px] text-zinc-400">
                 Confirm payment on shop phone / soundbox and click Complete below.

@@ -322,11 +322,10 @@ export const Settings = () => {
             <div className="pt-3 flex justify-end">
               <button
                 type="submit"
-                disabled
-                className="px-6 py-2.5 bg-zinc-900 text-white font-bold text-xs rounded-xl shadow transition-all opacity-50 cursor-not-allowed"
-                title="Password update is disabled"
+                disabled={pwdLoading}
+                className="px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs rounded-xl shadow transition-all active:scale-95 disabled:opacity-50"
               >
-                Update Password
+                {pwdLoading ? 'Updating...' : 'Update Password'}
               </button>
             </div>
           </form>

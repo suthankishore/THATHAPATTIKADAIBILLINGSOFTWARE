@@ -5,8 +5,13 @@ export const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [admin, setAdmin] = useState(() => {
-    const saved = localStorage.getItem('tpk_admin');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('tpk_admin');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      localStorage.removeItem('tpk_admin');
+      return null;
+    }
   });
   const [token, setToken] = useState(() => localStorage.getItem('tpk_token'));
   const [loading, setLoading] = useState(true);

@@ -15,16 +15,13 @@ import {
   formatCurrency, 
   formatDateDisplay, 
   getTodayDateString, 
-  getYesterdayDateString 
+  getYesterdayDateString,
+  getDaysAgoDateString
 } from '../utils/formatters';
 import { api } from '../services/api';
 
 export const Reports = () => {
-  const [fromDate, setFromDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 30);
-    return d.toISOString().split('T')[0];
-  });
+  const [fromDate, setFromDate] = useState(() => getDaysAgoDateString(30));
   const [toDate, setToDate] = useState(getTodayDateString());
 
   const [report, setReport] = useState(null);
@@ -63,14 +60,10 @@ export const Reports = () => {
       setFromDate(yest);
       setToDate(yest);
     } else if (preset === 'week') {
-      const d = new Date();
-      d.setDate(d.getDate() - 7);
-      setFromDate(d.toISOString().split('T')[0]);
+      setFromDate(getDaysAgoDateString(7));
       setToDate(today);
     } else if (preset === 'month') {
-      const d = new Date();
-      d.setDate(d.getDate() - 30);
-      setFromDate(d.toISOString().split('T')[0]);
+      setFromDate(getDaysAgoDateString(30));
       setToDate(today);
     }
   };

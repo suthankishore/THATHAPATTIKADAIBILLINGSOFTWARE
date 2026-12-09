@@ -20,7 +20,7 @@ export const CartPanel = ({ onProceedToPayment, isOpen = true, onClose }) => {
   return (
     <div className="flex flex-col h-full bg-white border border-zinc-200/90 rounded-2xl shadow-sm overflow-hidden">
       {/* Panel Header */}
-      <div className="px-4 py-3.5 bg-zinc-900 text-white flex items-center justify-between border-b border-zinc-800">
+      <div className="px-4 py-3 bg-zinc-900 text-white flex items-center justify-between border-b border-zinc-800 shrink-0">
         <div className="flex items-center gap-2">
           <ShoppingBag size={19} className="text-brand-yellow" />
           <h2 className="font-bold text-sm sm:text-base tracking-tight text-white">
@@ -55,7 +55,7 @@ export const CartPanel = ({ onProceedToPayment, isOpen = true, onClose }) => {
       </div>
 
       {/* Cart Items List */}
-      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2.5">
+      <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-2.5">
         {items.length === 0 ? (
           <div className="h-full min-h-[220px] flex flex-col items-center justify-center text-center p-6 text-zinc-400">
             <div className="w-14 h-14 rounded-2xl bg-zinc-100 flex items-center justify-center mb-3 text-zinc-300">
@@ -120,7 +120,7 @@ export const CartPanel = ({ onProceedToPayment, isOpen = true, onClose }) => {
       </div>
 
       {/* Cart Summary & Checkout */}
-      <div className="p-4 bg-zinc-50/80 border-t border-zinc-200 space-y-3">
+      <div className="p-3.5 sm:p-4 bg-zinc-50/80 border-t border-zinc-200 space-y-2.5 shrink-0">
         {/* Subtotal */}
         <div className="flex justify-between text-xs text-zinc-600 font-medium">
           <span>Subtotal</span>

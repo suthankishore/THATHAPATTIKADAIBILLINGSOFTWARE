@@ -3,8 +3,8 @@ echo ===================================================
 echo   Thatha Patti Kadai - Launching Application
 echo ===================================================
 echo.
-echo Starting Flask Backend API on http://localhost:5000 ...
-start "TPK Backend (Flask)" cmd /k "backend\venv\Scripts\python.exe backend\run.py"
+echo Starting Django Backend API on http://localhost:8000 ...
+start "TPK Backend (Django)" cmd /k "pos_backend\venv\Scripts\python.exe pos_backend\manage.py runserver 0.0.0.0:8000"
 
 timeout /t 2 >nul
 
@@ -14,5 +14,5 @@ start "TPK Frontend (Vite)" cmd /k "cd frontend && npm run dev"
 echo.
 echo Application is running!
 echo Frontend: http://localhost:5173
-echo Backend:  http://localhost:5000
+echo Backend:  http://localhost:8000
 echo.

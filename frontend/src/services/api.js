@@ -1,9 +1,10 @@
-const API_BASE = import.meta.env.VITE_API_URL || '';
+const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
 
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('tpk_token');
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
     ...options.headers,
   };
@@ -54,11 +55,11 @@ export const api = {
   },
   createProduct: (data) => request('/api/products', {
     method: 'POST',
-    body: JSON.stringify(data)
+    body: data instanceof FormData ? data : JSON.stringify(data)
   }),
   updateProduct: (id, data) => request(`/api/products/${id}`, {
     method: 'PUT',
-    body: JSON.stringify(data)
+    body: data instanceof FormData ? data : JSON.stringify(data)
   }),
   toggleProductStatus: (id, is_active) => request(`/api/products/${id}/status`, {
     method: 'PATCH',
