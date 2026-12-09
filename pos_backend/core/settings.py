@@ -11,11 +11,22 @@ load_dotenv(BASE_DIR / ".env")
 SECRET_KEY = os.getenv("SECRET_KEY", "django-insecure-tpk-dev-key-2026")
 DEBUG = os.getenv("DEBUG", "True").lower() in ("true", "1", "yes")
 
-ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
-    if h.strip()
-]
+_default_hosts = "localhost,127.0.0.1,thathapattikadaibillingsoftware.onrender.com"
+ALLOWED_HOSTS = list(
+    dict.fromkeys(
+        [
+            h.strip()
+            for h in os.getenv("ALLOWED_HOSTS", _default_hosts).split(",")
+            if h.strip()
+        ]
+        + [
+            "localhost",
+            "127.0.0.1",
+            "thathapattikadaibillingsoftware.onrender.com",
+        ]
+        + ([os.getenv("RENDER_EXTERNAL_HOSTNAME")] if os.getenv("RENDER_EXTERNAL_HOSTNAME") else [])
+    )
+)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -102,11 +113,22 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # CORS Configuration
-_cors_origins = os.getenv(
-    "CORS_ALLOWED_ORIGINS",
-    "http://localhost:5173,http://127.0.0.1:5173",
+_default_cors = (
+    "http://localhost:5173,"
+    "http://127.0.0.1:5173,"
+    "https://posbillingthathapattikadai.vercel.app"
 )
-CORS_ALLOWED_ORIGINS = [o.strip() for o in _cors_origins.split(",") if o.strip()]
+_cors_origins = os.getenv("CORS_ALLOWED_ORIGINS", _default_cors)
+CORS_ALLOWED_ORIGINS = list(
+    dict.fromkeys(
+        [o.strip().rstrip("/") for o in _cors_origins.split(",") if o.strip()]
+        + [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "https://posbillingthathapattikadai.vercel.app",
+        ]
+    )
+)
 CORS_ALLOW_ALL_ORIGINS = DEBUG and not os.getenv("CORS_ALLOWED_ORIGINS")
 
 # Django REST Framework

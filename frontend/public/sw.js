@@ -1,5 +1,5 @@
-const CACHE_NAME = 'tpk-pos-shell-v3';
-const RUNTIME_CACHE = 'tpk-pos-runtime-v3';
+const CACHE_NAME = 'tpk-pos-shell-v4';
+const RUNTIME_CACHE = 'tpk-pos-runtime-v4';
 
 const PRECACHE_URLS = [
   '/',
