@@ -1,11 +1,4 @@
-const DEFAULT_PROD_API_BASE = 'https://thathapattikadaibillingsoftware.onrender.com/api';
-const rawApiBase =
-  import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? '' : DEFAULT_PROD_API_BASE);
-
-// Strip whitespace, trailing slashes, and a trailing '/api' so '/api/...' endpoints never produce '/api/api/...'
-const API_BASE = rawApiBase.trim().replace(/\/+$/, '').replace(/\/api$/i, '');
+const API_BASE = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '';
 
 async function request(endpoint, options = {}) {
   const token = localStorage.getItem('tpk_token');
